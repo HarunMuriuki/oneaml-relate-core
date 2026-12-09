@@ -1,39 +1,122 @@
-# oneAML (core): one throwaway Relate graph per alert
+# oneAML: one throwaway Relate graph per alert
 
-A small AML investigation prototype for the Relate by Neo4j Hackathon. **All data is synthetic.**
+**An AML investigation tool for bank compliance analysts.** When a monitoring rule flags an account, oneAML copies that
+account's money neighbourhood into its own separate [Relate](https://neo4j.com/labs/genai-ecosystem/relate/) graph,
+runs a catalogue of Cypher typology queries against it, and produces a case file in which every finding cites the exact
+transactions behind it, plus an audit log of every query that ran.
 
-When an alert fires on an account, the code copies that account's money neighbourhood into a **new, separate Relate
-store**, runs a catalogue of Cypher typology queries against it, and writes a case file where every finding cites the
-transactions behind it, plus an audit log of every query.
+Built for the **Relate by Neo4j Hackathon** (Nov 11 – Dec 11, 2026). Solo entry.
 
-## Run it
+**Demo video (under 2 min):** `TODO: link`  ·  **Repository topics:** `relate`, `relate-neo4j-hackathon`
+
+> **All data in this project is synthetic.** No real bank data, schemas or customer information is used or included.
+
+## The problem
+
+Anti-money-laundering alerts arrive as a bare account number and a rule name. An analyst then has to work out, by hand,
+whether the account is really involved in structuring, pass-through activity, round-tripping, or a mule network, and
+has to write down why. The evidence is relationships: who paid whom, in what order, in what amounts, how quickly. That
+is graph-shaped, and is slow and error-prone to chase through flat transaction tables.
+
+## What it does
+
+1. **Alert in.** An alert names one account.
+2. **Throwaway graph out.** The account's two-hop money neighbourhood is copied into a new Relate store for that alert
+   only. Large hub accounts (such as an employer paying everyone) are not expanded, so the graph stays small.
+3. **Typology queries.** Five Cypher queries run on that store: structuring, rapid in-and-out, circular flow
+   (round-tripping), fan-in collection, and dispersal after collection.
+4. **Scored case file.** Findings are weighted into a score and level (HIGH / MEDIUM / LOW). Each finding lists the
+   transaction IDs it rests on. A table lists every query that ran, how many rows it returned and how long it took.
+5. **Graph picture.** An interactive page shows the case graph with the evidence edges highlighted in red.
+
+The demo data contains five planted cases, including a legitimate school that triggers one weak indicator and must stay
+LOW, to show the tool does not flag everything.
+
+## Run it (about 3 minutes)
+
+Requirements: Python 3.10 or newer. No Docker, no database server, no API key.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt                          # installs relate-db
-python run.py scan                                       # investigates every alert, compares with planted truth
-python run.py case ALERT-003                             # prints one case file
+git clone https://github.com/HarunMuriuki/oneaml-core.git
+cd oneaml-relate
+python3 -m venv .venv
+source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt      # installs relate-db
+python3 run.py scan
 ```
 
-Expected `scan` output: five lines marked `OK`, ending with `All planted typologies detected.`
+`scan` investigates every alert and compares the result with the patterns planted in the data. Expected output:
 
-| Alert | Planted pattern | Found |
-|---|---|---|
-| ALERT-001 | cash deposits just under 1M, then moved on | structuring, rapid_in_out |
-| ALERT-002 | new company account used as pass-through | rapid_in_out, dispersal |
-| ALERT-003 | four accounts pass money around a loop | circular_flow |
-| ALERT-004 | one account collects from 14 wallets, pays out to 5 | fan_in, dispersal |
-| ALERT-006 | legitimate school fees (false positive) | fan_in only, LOW |
+```
+ALERT-001 OK  HIGH    70  found=['rapid_in_out', 'structuring']  planted=['rapid_in_out', 'structuring']
+ALERT-002 OK  HIGH    70  found=['dispersal', 'rapid_in_out']    planted=['dispersal', 'rapid_in_out']
+ALERT-003 OK  HIGH    60  found=['circular_flow']                planted=['circular_flow']
+ALERT-004 OK  HIGH    50  found=['dispersal', 'fan_in']          planted=['dispersal', 'fan_in']
+ALERT-006 OK  LOW     10  found=['fan_in']                      planted=['fan_in']
 
-## Files
+All planted typologies detected.
+```
 
-| File | What it does |
+Explore a case:
+
+```bash
+python3 run.py case ALERT-003        # print the case file
+python3 run.py viz ALERT-003         # write cases/ALERT-003/graph.html, then open it in a browser
+python3 run.py query ALERT-003 "MATCH (a)-[t:TRANSFER]->(b) RETURN a.id AS from, b.id AS to, t.amount AS amount ORDER BY t.at"
+```
+
+Valid alert IDs: `ALERT-001`, `ALERT-002`, `ALERT-003`, `ALERT-004`, `ALERT-006`. The graph page loads its drawing
+library from a CDN, so it needs an internet connection. Example output is in `examples/`.
+
+## How Relate is used
+
+| Capability | How it is used |
 |---|---|
-| `generate.py` | Seeded fake bank: 40 ordinary customers plus the planted cases |
-| `graphdb.py` | Loads the bank into Relate; `extract_case` copies one alert's neighbourhood into its own store |
-| `queries/*.cypher` | One typology per file. `// @weight` and `// @param` headers drive scoring and parameters |
+| Embedded use from Python (`relate-db` 1.5.0) | The whole bank is loaded into an in-memory Relate graph, and each alert gets its own persisted Relate store on disk (`cases/<alert>/graph`) |
+| Cypher, including quantified path patterns | `queries/circular_flow.cypher` finds loops of 3 to 6 hops with `((x)-[r:TRANSFER WHERE ...]->(y)){3,6}` |
+| Temporal types | Time windows use `datetime` and `duration` (e.g. 48-hour fan-in, 24-hour pass-through) |
+| `TODO after MCP step` | `relate serve --mcp stdio --read-only` over a case store, so an agent can query it without write access |
+
+Why a graph: every typology here is a statement about paths and neighbourhoods (money going out and coming back,
+many payers into one account and out to many recipients). A per-alert store keeps each investigation isolated and
+disposable, and its Relate store can be inspected afterwards.
+
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `generate.py` | Seeded synthetic bank: 40 ordinary customers plus the planted cases |
+| `graphdb.py` | Loads data into Relate; copies one alert's neighbourhood into its own store |
+| `queries/*.cypher` | One typology per file; `// @weight` and `// @param` headers drive scoring and parameters |
 | `typologies.py` | Reads the query files, runs them, records each run for the audit log |
-| `investigate.py` | Ties it together; writes `cases/<alert>/casefile.md`, `case.json` and the case's Relate store |
+| `investigate.py` | Runs one alert end to end; writes `casefile.md` and `case.json` |
+| `viz.py` | Writes the interactive `graph.html` |
 | `run.py` | Command line |
 
-#
+## LLM use and API keys
+
+`TODO: choose one and delete the other.`
+
+- *If the LLM layer is not built:* The current build makes **no LLM calls** and needs **no API key**. Case-file text
+  is produced by templates from the query results.
+- *If built:* The optional agent uses `PROVIDER / MODEL`. Copy `.env.example` to `.env` and set `API_KEY` (and
+  `BASE_URL`, `MODEL` if you use a different OpenAI-compatible provider). Keys are never committed. A no-key mode
+  replays recorded outputs for the demo alerts.
+
+## Statement of tools used
+
+- **Product capabilities:** Relate 1.5.0 via the `relate-db` Python package (embedded use, Cypher). `TODO: add MCP if built.`
+- **Third-party:** `relate-db` (Apache-2.0); vis-network 9.1.9 (MIT), loaded from the jsDelivr CDN by `graph.html` only.
+- **AI tools:** `TODO: describe honestly, for example:` this project was built with significant assistance from
+  Claude (Anthropic) for design, code and documentation. I reviewed, ran and tested the result.
+- **Earlier work:** `TODO: state exactly what you reused.` For example: "An earlier unpublished prototype used a Java
+  backend; none of its code is included. The typology ideas were rewritten from scratch in Python during the Contest
+  Period."
+
+## Limitations
+
+- Synthetic data only; thresholds and weights are illustrative and are not calibrated for a real bank.
+- The Relate graph is in memory, so this design suits per-alert neighbourhoods (hundreds to thousands of transfers),
+  not a whole bank in one store.
+- The score is a transparent weighted sum for triage. It is not a legal determination.
+
