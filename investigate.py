@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from graphdb import extract_case
 from typologies import load_catalogue, run
+from viz import make as make_graph
 
 
 def level(score):
@@ -23,6 +24,7 @@ def investigate(bank, alert, out_root="cases", hops=2):
               "typologies": found, "findings": findings, "audit": audit}
     (case_dir / "case.json").write_text(json.dumps(result, indent=2, default=str))
     (case_dir / "casefile.md").write_text(render(result))
+    make_graph(result, case)          # every case gets its picture: cases/<alert>/graph.html
     return result
 
 
@@ -32,7 +34,8 @@ def render(r):
              f"**Rule that fired:** {a['rule']}  ",
              f"**Score:** {r['score']} ({r['level']})  ",
              f"**Case graph:** {r['case']['nodes']} nodes, {r['case']['transfers']} transfers "
-             f"(copied into its own Relate store at `{r['case']['store']}`)", "", "## Findings", ""]
+             f"(copied into its own Relate store at `{r['case']['store']}`)  ",
+             "**Graph picture:** open `graph.html` in this folder", "", "## Findings", ""]
     if not r["findings"]:
         lines.append("No typology matched.")
     for f in r["findings"]:

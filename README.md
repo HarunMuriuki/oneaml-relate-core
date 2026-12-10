@@ -42,7 +42,9 @@ cd oneaml-relate
 python3 -m venv .venv
 source .venv/bin/activate            # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt      # installs relate-db
-python3 run.py scan
+
+python run.py scan                  #investigates every alert,compares with planted truth
+python run.py case ALERT-003                             # prints one case file including visualization file graph.html
 ```
 
 `scan` investigates every alert and compares the result with the patterns planted in the data. Expected output:
@@ -61,9 +63,9 @@ Explore a case:
 
 ```bash
 python3 run.py case ALERT-003        # print the case file
-python3 run.py viz ALERT-003         # write cases/ALERT-003/graph.html, then open it in a browser
 python3 run.py query ALERT-003 "MATCH (a)-[t:TRANSFER]->(b) RETURN a.id AS from, b.id AS to, t.amount AS amount ORDER BY t.at"
 ```
+
 
 Valid alert IDs: `ALERT-001`, `ALERT-002`, `ALERT-003`, `ALERT-004`, `ALERT-006`. The graph page loads its drawing
 library from a CDN, so it needs an internet connection. Example output is in `examples/`.
@@ -95,13 +97,8 @@ disposable, and its Relate store can be inspected afterwards.
 
 ## LLM use and API keys
 
-`TODO: choose one and delete the other.`
-
-- *If the LLM layer is not built:* The current build makes **no LLM calls** and needs **no API key**. Case-file text
+- The current build makes **no LLM calls** and needs **no API key**. Case-file text
   is produced by templates from the query results.
-- *If built:* The optional agent uses `PROVIDER / MODEL`. Copy `.env.example` to `.env` and set `API_KEY` (and
-  `BASE_URL`, `MODEL` if you use a different OpenAI-compatible provider). Keys are never committed. A no-key mode
-  replays recorded outputs for the demo alerts.
 
 ## Statement of tools used
 

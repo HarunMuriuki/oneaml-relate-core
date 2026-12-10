@@ -18,12 +18,14 @@ new vis.Network(document.getElementById('g'),
 </script>"""
 
 
-def make(alert_id, out_root="cases"):
+def make(result, db=None, out_root="cases"):
+    """result: the dict built by investigate(). db: the open case store; if None, reopen the saved one from disk."""
+    if db is None:
+        db = relate.connect(result["case"]["store"])
+    alert_id = result["alert"]["alertId"]
     d = Path(out_root) / alert_id
-    meta = json.loads((d / "case.json").read_text())
-    subject = meta["alert"]["accountId"]
-    evidence = {r for f in meta["findings"] for r in f["relIds"]}
-    db = relate.connect(str(d / "graph"))
+    subject = result["alert"]["accountId"]
+    evidence = {r for f in result["findings"] for r in f["relIds"]}
     nodes = [{"id": r["id"], "label": r["id"] if r["name"] is None else f'{r["name"]}\n{r["id"]}',
               "color": "#2b6cb0" if r["id"] == subject else ("#f6ad55" if r["label"] == "CashDesk" else "#a0aec0")}
              for r in map(dict, db.execute("MATCH (n) RETURN labels(n)[0] AS label, n.id AS id, n.name AS name"))]
