@@ -1,4 +1,4 @@
-# oneAML: one throwaway Relate graph per alert
+# oneAML Relastigator: one throwaway Relate graph per alert
 
 **An AML investigation tool for bank compliance analysts.** When a monitoring rule flags an account, oneAML copies that
 account's money neighbourhood into its own separate [Relate](https://neo4j.com/labs/genai-ecosystem/relate/) graph,
@@ -54,7 +54,7 @@ ALERT-001 OK  HIGH    70  found=['rapid_in_out', 'structuring']  planted=['rapid
 ALERT-002 OK  HIGH    70  found=['dispersal', 'rapid_in_out']    planted=['dispersal', 'rapid_in_out']
 ALERT-003 OK  HIGH    60  found=['circular_flow']                planted=['circular_flow']
 ALERT-004 OK  HIGH    50  found=['dispersal', 'fan_in']          planted=['dispersal', 'fan_in']
-ALERT-006 OK  LOW     10  found=['fan_in']                      planted=['fan_in']
+ALERT-005 OK  LOW     10  found=['fan_in']                      planted=['fan_in']
 
 All planted typologies detected.
 ```
@@ -67,10 +67,14 @@ python3 run.py query ALERT-003 "MATCH (a)-[t:TRANSFER]->(b) RETURN a.id AS from,
 ```
 
 
-Valid alert IDs: `ALERT-001`, `ALERT-002`, `ALERT-003`, `ALERT-004`, `ALERT-006`. The graph page loads its drawing
+Valid alert IDs: `ALERT-001`, `ALERT-002`, `ALERT-003`, `ALERT-004`, `ALERT-005`. The graph page loads its drawing
 library from a CDN, so it needs an internet connection. Example output is in `examples/`.
 
 ## How Relate is used
+
+**Relate mode: directory.** Each alert's case graph is saved as a Relate directory store at `cases/<alert>/graph`,
+which a later process can reopen (`python3 run.py show <alert>`). 
+The synthetic bank that the neighbourhoods are copied from is loaded **in memory** for the duration of a run and is not saved.
 
 | Capability | How it is used |
 |---|---|
@@ -82,6 +86,13 @@ library from a CDN, so it needs an internet connection. Example output is in `ex
 Why a graph: every typology here is a statement about paths and neighbourhoods (money going out and coming back,
 many payers into one account and out to many recipients). A per-alert store keeps each investigation isolated and
 disposable, and its Relate store can be inspected afterwards.
+
+**Saved store for judges:** `examples/ALERT-003/graph/` is a real Relate directory store written by this project
+(the circular-flow case). Open it without running anything else:
+
+    python3 -c "import relate; db = relate.connect('examples/ALERT-003/graph'); print(list(db.execute('MATCH (a)-[t:TRANSFER]->(b) RETURN a.id AS from, b.id AS to, t.amount AS amount')))"
+
+`graph.html`, `casefile.md` and `case.json` in the same folder show the output built from it.
 
 ## Project layout
 

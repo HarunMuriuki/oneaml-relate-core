@@ -91,7 +91,7 @@ def build(seed=42):
         acct(p, f"Parent {k}")
         tx(p, "ACC-2061", rnd.randint(30, 60) * 1000, D(2026, 11, 2, 8) + timedelta(hours=rnd.randint(0, 36)), "MPESA")
     tx("ACC-2061", "ACC-2090", 120_000, D(2026, 11, 12, 11), "EFT")
-    alert(6, "ACC-2061", "Inbound count 48h", ["fan_in"])  # fan_in alone must stay LOW
+    alert(5, "ACC-2061", "Inbound count 48h", ["fan_in"])  # fan_in alone must stay LOW
 
     return {"accounts": list(accounts.values()), "desks": desks, "txns": txns,
             "alerts": alerts, "truth": truth}

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><title>ALERT-003: ACC-2031</title>
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>body{font-family:system-ui;margin:0}#g{height:88vh;border-bottom:1px solid #ccc}
+#k{padding:8px 14px;font-size:14px}</style>
+<div id=g></div>
+<div id=k><b>ALERT-003: ACC-2031</b> &nbsp; red = evidence cited by a finding &nbsp; blue node = alerted account &nbsp; grey = other</div>
+<script>
+const nodes=[{"id": "ACC-2031", "label": "Ring member 1\nACC-2031", "color": "#2b6cb0"}, {"id": "ACC-2032", "label": "Ring member 2\nACC-2032", "color": "#a0aec0"}, {"id": "ACC-2033", "label": "Ring member 3\nACC-2033", "color": "#a0aec0"}, {"id": "ACC-2034", "label": "Ring member 4\nACC-2034", "color": "#a0aec0"}], edges=[{"from": "ACC-2031", "to": "ACC-2032", "label": "2,400,000 EFT", "title": "TX00554: 2,400,000 via EFT", "color": "#e53e3e", "width": 3}, {"from": "ACC-2032", "to": "ACC-2033", "label": "2,376,000 EFT", "title": "TX00555: 2,376,000 via EFT", "color": "#e53e3e", "width": 3}, {"from": "ACC-2033", "to": "ACC-2034", "label": "2,352,240 EFT", "title": "TX00556: 2,352,240 via EFT", "color": "#e53e3e", "width": 3}, {"from": "ACC-2034", "to": "ACC-2031", "label": "2,328,717 EFT", "title": "TX00557: 2,328,717 via EFT", "color": "#e53e3e", "width": 3}];
+new vis.Network(document.getElementById('g'),
+  {nodes:new vis.DataSet(nodes),edges:new vis.DataSet(edges)},
+  {edges:{arrows:'to',smooth:{type:'curvedCW',roundness:.15},font:{size:10,align:'middle'}},
+   nodes:{shape:'dot',size:14,font:{size:12}},physics:{stabilization:true}});
+</script>
