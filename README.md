@@ -7,7 +7,7 @@ transactions behind it, plus an audit log of every query that ran.
 
 Built for the **Relate by Neo4j Hackathon** (Nov 11 – Dec 11, 2026). Solo entry.
 
-**Demo video (under 2 min):** `TODO: link`  ·  **Repository topics:** `relate`, `relate-neo4j-hackathon`
+**Demo video:** `https://vimeo.com/1254507780?fl=tl&fe=ec&share=copy`  
 
 > **All data in this project is synthetic.** No real bank data, schemas or customer information is used or included.
 
@@ -74,7 +74,7 @@ library from a CDN, so it needs an internet connection. Example output is in `ex
 
 **Relate mode: directory.** Each alert's case graph is saved as a Relate directory store at `cases/<alert>/graph`,
 which a later process can reopen (`python3 run.py show <alert>`). 
-The synthetic bank that the neighbourhoods are copied from is loaded **in memory** for the duration of a run and is not saved.
+The synthetic bank that the neighborhoods are copied from is loaded **in memory** for the duration of a run and is not saved.
 
 | Capability | How it is used |
 |---|---|
@@ -113,13 +113,9 @@ disposable, and its Relate store can be inspected afterwards.
 
 ## Statement of tools used
 
-- **Product capabilities:** Relate 1.5.0 via the `relate-db` Python package (embedded use, Cypher). `TODO: add MCP if built.`
+- **Product capabilities:** Relate 1.5.0 via the `relate-db` Python package (embedded use, Cypher).
 - **Third-party:** `relate-db` (Apache-2.0); vis-network 9.1.9 (MIT), loaded from the jsDelivr CDN by `graph.html` only.
-- **AI tools:** `TODO: describe honestly, for example:` this project was built with significant assistance from
-  Claude (Anthropic) for design, code and documentation. I reviewed, ran and tested the result.
-- **Earlier work:** `TODO: state exactly what you reused.` For example: "An earlier unpublished prototype used a Java
-  backend; none of its code is included. The typology ideas were rewritten from scratch in Python during the Contest
-  Period."
+- **AI tools:** `this project was built with assistance from Claude (Anthropic) mainly for code and documentation. I planned, designed, reviewed, ran and tested the result.
 
 ## Limitations
 
